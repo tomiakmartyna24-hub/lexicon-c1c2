@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lexicon C1/C2 — Minimalistyczny Trener Angielskiego</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Minimalist Top Navigation -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="brand" id="nav-home" title="Strona główna">
+          <span class="brand-dot"></span>
+          <span class="brand-name">Lexicon</span>
+          <span class="brand-level">C1/C2</span>
+        </button>
+      </div>
+
+      <nav class="topbar-nav" aria-label="Nawigacja główna">
+        <button class="nav-tab active" data-view="dashboard">Start</button>
+        <button class="nav-tab" data-view="chapters">Rozdziały</button>
+        <button class="nav-tab" data-view="stories">Czytanie</button>
+        <button class="nav-tab" data-view="glossary">Słowniczek</button>
+      </nav>
+
+      <div class="topbar-right">
+        <button class="icon-btn sync-pill" id="btn-sync-open" title="Synchronizacja między laptopami">
+          <span class="sync-dot" id="sync-status-dot"></span>
+          <span class="sync-label" id="sync-status-label">Sync</span>
+        </button>
+        <button class="icon-btn" id="btn-theme-toggle" title="Zmień motyw (jasny/ciemny)" aria-label="Zmień motyw">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Content -->
+    <main class="main-container" id="app-root">
+      <!-- Rendered by app.js -->
+    </main>
+  </div>
+
+  <!-- Word Inspector Popover / Modal (used in Interactive Reader & Glossary) -->
+  <div class="modal-backdrop hidden" id="word-modal-backdrop">
+    <div class="modal-card word-modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <span class="pill-register" id="wm-register"></span>
+          <h3 class="wm-term" id="wm-term"></h3>
+        </div>
+        <div class="modal-header-actions">
+          <button class="icon-btn" id="wm-audio" title="Odsłuchaj wymowę">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
+          <button class="icon-btn" id="wm-close" aria-label="Zamknij">✕</button>
+        </div>
+      </div>
+      <div class="wm-body">
+        <p class="wm-pl" id="wm-pl"></p>
+        <p class="wm-en" id="wm-en"></p>
+        <div class="wm-example-box">
+          <div class="wm-example-row">
+            <p class="wm-example-en" id="wm-example-en"></p>
+            <button class="icon-btn subtle" id="wm-example-audio" title="Odsłuchaj zdanie">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+          </div>
+          <p class="wm-example-pl" id="wm-example-pl"></p>
+        </div>
+        <p class="wm-note" id="wm-note"></p>
+        <div class="wm-own-sentence">
+          <label for="wm-sentence-input">Twoje zdanie (cyfrowa niebieska kolumna):</label>
+          <textarea id="wm-sentence-input" rows="2" placeholder="Napisz własne zdanie z tym wyrażeniem — najlepiej o sobie lub pracy..."></textarea>
+        </div>
+      </div>
+      <div class="wm-footer">
+        <div class="wm-status-group" id="wm-status-group"></div>
+        <button class="btn btn-primary btn-sm" id="wm-save-sentence">Zapisz zdanie</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sync Modal (2 laptops: GitHub Gist auto-sync + 1-click code + JSON file) -->
+  <div class="modal-backdrop hidden" id="sync-modal-backdrop">
+    <div class="modal-card sync-modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <h3>Synchronizacja między laptopami</h3>
+          <p class="muted-sm">Twój postęp zapisuje się zawsze lokalnie, a tutaj możesz go przenieść między pracą a domem.</p>
+        </div>
+        <button class="icon-btn" id="sync-close" aria-label="Zamknij">✕</button>
+      </div>
+
+      <div class="sync-tabs">
+        <button class="sync-tab active" data-sync-tab="gist">Auto-sync (GitHub Gist)</button>
+        <button class="sync-tab" data-sync-tab="code">Szybki kod (1 klik)</button>
+        <button class="sync-tab" data-sync-tab="file">Plik JSON</button>
+      </div>
+
+      <!-- Tab 1: GitHub Gist Auto-sync -->
+      <div class="sync-panel" id="sync-panel-gist">
+        <p class="sync-desc">
+          Najwygodniejsza opcja dla 2 laptopów: wklej raz darmowy <strong>GitHub Personal Access Token</strong> (z uprawnieniem <code>gist</code>) na obu laptopach. Aplikacja sama utworzy prywatny Gist i będzie synchronizować postęp w tle.
+        </p>
+        <div class="form-field">
+          <label for="gist-token">GitHub Token (scope: gist)</label>
+          <input type="password" id="gist-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+        </div>
+        <div class="form-field">
+          <label for="gist-id">ID Gista (zostaw puste za pierwszym razem — utworzy się samo; na 2. laptopie wklej to samo ID)</label>
+          <input type="text" id="gist-id" placeholder="np. a1b2c3d4e5f6..." autocomplete="off" />
+        </div>
+        <div class="sync-actions-row">
+          <button class="btn btn-primary" id="btn-gist-save">Połącz i synchronizuj</button>
+          <button class="btn btn-ghost" id="btn-gist-pull">Pobierz z chmury</button>
+          <button class="btn btn-ghost danger-text" id="btn-gist-disconnect">Rozłącz</button>
+        </div>
+        <p class="sync-feedback" id="gist-feedback"></p>
+      </div>
+
+      <!-- Tab 2: Quick Progress Code -->
+      <div class="sync-panel hidden" id="sync-panel-code">
+        <p class="sync-desc">
+          Zero kont i konfiguracji: skopiuj krótki kod postępu na jednym laptopie (np. wyślij sobie na Slacka / maila) i wklej na drugim.
+        </p>
+        <div class="sync-actions-row">
+          <button class="btn btn-primary" id="btn-copy-code">Kopiuj mój kod postępu</button>
+        </div>
+        <div class="form-field" style="margin-top: 14px;">
+          <label for="import-code-input">Wklej kod z drugiego laptopa:</label>
+          <textarea id="import-code-input" rows="3" placeholder="Wklej kod tutaj..."></textarea>
+        </div>
+        <button class="btn btn-secondary" id="btn-import-code">Wczytaj postęp z kodu</button>
+        <p class="sync-feedback" id="code-feedback"></p>
+      </div>
+
+      <!-- Tab 3: JSON File -->
+      <div class="sync-panel hidden" id="sync-panel-file">
+        <p class="sync-desc">
+          Pobierz kopię zapasową lub przechowuj plik <code>lexicon-progress.json</code> na Dropboxie / Google Drive.
+        </p>
+        <div class="sync-actions-row">
+          <button class="btn btn-primary" id="btn-export-json">Pobierz plik JSON</button>
+          <label class="btn btn-secondary file-label">
+            Wczytaj plik JSON
+            <input type="file" id="input-import-json" accept=".json" hidden />
+          </label>
+        </div>
+        <hr class="divider" />
+        <div class="sync-actions-row" style="justify-content: space-between; align-items: center;">
+          <span class="muted-sm">Eksport własnych zdań do sprawdzenia przez Agenta:</span>
+          <button class="btn btn-ghost btn-sm" id="btn-export-sentences">Kopiuj moje zdania</button>
+        </div>
+        <p class="sync-feedback" id="file-feedback"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- Data & App Scripts (classic scripts so it works both via file:// and GitHub Pages / Netlify) -->
+  <script src="data/chapter1.js"></script>
+  <script src="data/chapter2.js"></script>
+  <script src="js/srs.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
