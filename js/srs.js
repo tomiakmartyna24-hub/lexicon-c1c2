@@ -11,6 +11,7 @@
       lastStudyDate: null,
       sessionsCompleted: 0,
       completedLessons: [],
+      checkpointStats: {}, // cpId -> { attempts, bestPct, lastPct, testedWords: {} }
       words: {} // wordId -> { level: 0..3, nextReview, seenCount, correctCount, wrongCount, ownSentence }
     };
   }
@@ -22,6 +23,7 @@
       const parsed = JSON.parse(raw);
       return Object.assign(defaultState(), parsed, {
         words: parsed.words || {},
+        checkpointStats: parsed.checkpointStats || {},
         completedLessons: Array.isArray(parsed.completedLessons) ? parsed.completedLessons : []
       });
     } catch (e) {
@@ -105,10 +107,245 @@
 
   function getLessonById(lessonId) {
     for (const ch of (window.APP_DATA?.chapters || [])) {
-      const found = ch.lessons.find(l => l.id === lessonId);
-      if (found) return Object.assign({}, found, { chapterId: ch.id, chapterTitle: ch.title, chapterNumber: ch.number });
+      const idx = ch.lessons.findIndex(l => l.id === lessonId);
+      if (idx !== -1) {
+        return Object.assign({}, ch.lessons[idx], {
+          lessonNumber: idx + 1,
+          chapterId: ch.id,
+          chapterTitle: ch.title,
+          chapterNumber: ch.number
+        });
+      }
     }
     return null;
+  }
+
+  // ---------- Mixed Checkpoints (1/4, 1/2, 3/4, Chapter Final & Global Final) ----------
+  function collectWordsFromLessons(ch, lessonsSlice) {
+    const out = [];
+    lessonsSlice.forEach(l => {
+      l.words.forEach(w => {
+        out.push(Object.assign({}, w, { chapterId: ch.id, chapterNum: ch.number, lessonId: l.id }));
+      });
+    });
+    return out;
+  }
+
+  function getChapterCheckpoints(chapterId) {
+    const ch = (window.APP_DATA?.chapters || []).find(c => c.id === chapterId);
+    if (!ch || !ch.lessons || ch.lessons.length < 2) return [];
+    const n = ch.lessons.length;
+
+    if (n < 4) {
+      return [{
+        id: `${ch.id}-cp-final`,
+        isCheckpoint: true,
+        tier: 'chapter_final',
+        badge: 'Finał rozdziału',
+        title: `Finał Rozdziału ${ch.number} — Pełny test C1/C2`,
+        subtitle: `Wszystkie lekcje (1–${n}) · zaawansowany miks`,
+        afterLessonIdx: n - 1,
+        chapterId: ch.id,
+        chapterNumber: ch.number,
+        chapterTitle: ch.title,
+        questionCount: Math.min(20, collectWordsFromLessons(ch, ch.lessons).length),
+        hasTyping: true,
+        primaryRatio: 1,
+        requiredLessonIds: ch.lessons.map(l => l.id),
+        primaryPool: collectWordsFromLessons(ch, ch.lessons),
+        secondaryPool: [],
+        distractorPool: collectWordsFromLessons(ch, ch.lessons)
+      }];
+    }
+
+    const q1End = Math.max(1, Math.round(n * 0.25));
+    const halfEnd = Math.max(q1End + 1, Math.round(n * 0.5));
+    const q3End = Math.min(n - 1, Math.max(halfEnd + 1, Math.ceil(n * 0.75)));
+    const allChWords = collectWordsFromLessons(ch, ch.lessons);
+
+    return [
+      {
+        id: `${ch.id}-cp-q1`,
+        isCheckpoint: true,
+        tier: 'quarter',
+        badge: 'Miks 1/4',
+        title: 'Przystanek 1/4 — Miks kontekstowy',
+        subtitle: `Lekcje 1–${q1End} · 10 zadań w kontekście (bez polskiego)`,
+        afterLessonIdx: q1End - 1,
+        chapterId: ch.id,
+        chapterNumber: ch.number,
+        chapterTitle: ch.title,
+        questionCount: 10,
+        hasTyping: false,
+        primaryRatio: 1,
+        requiredLessonIds: ch.lessons.slice(0, q1End).map(l => l.id),
+        primaryPool: collectWordsFromLessons(ch, ch.lessons.slice(0, q1End)),
+        secondaryPool: [],
+        distractorPool: allChWords
+      },
+      {
+        id: `${ch.id}-cp-half`,
+        isCheckpoint: true,
+        tier: 'half',
+        badge: 'Półmetek 1/2',
+        title: 'Półmetek — Zaawansowany miks 1. połowy',
+        subtitle: `Cała 1. połowa (lekcje 1–${halfEnd}) · 15 zadań z wpisywaniem`,
+        afterLessonIdx: halfEnd - 1,
+        chapterId: ch.id,
+        chapterNumber: ch.number,
+        chapterTitle: ch.title,
+        questionCount: 15,
+        hasTyping: true,
+        primaryRatio: 0.6,
+        requiredLessonIds: ch.lessons.slice(0, halfEnd).map(l => l.id),
+        primaryPool: collectWordsFromLessons(ch, ch.lessons.slice(q1End, halfEnd)),
+        secondaryPool: collectWordsFromLessons(ch, ch.lessons.slice(0, q1End)),
+        distractorPool: allChWords
+      },
+      {
+        id: `${ch.id}-cp-q3`,
+        isCheckpoint: true,
+        tier: 'three_quarters',
+        badge: 'Miks 3/4',
+        title: 'Przystanek 3/4 — Miks z nawrotem do 1. połowy',
+        subtitle: `Głównie lekcje ${halfEnd + 1}–${q3End} + utrwalenie 1–${halfEnd} · 10 zadań`,
+        afterLessonIdx: q3End - 1,
+        chapterId: ch.id,
+        chapterNumber: ch.number,
+        chapterTitle: ch.title,
+        questionCount: 10,
+        hasTyping: false,
+        primaryRatio: 0.7,
+        requiredLessonIds: ch.lessons.slice(0, q3End).map(l => l.id),
+        primaryPool: collectWordsFromLessons(ch, ch.lessons.slice(halfEnd, q3End)),
+        secondaryPool: collectWordsFromLessons(ch, ch.lessons.slice(0, halfEnd)),
+        distractorPool: allChWords
+      },
+      {
+        id: `${ch.id}-cp-final`,
+        isCheckpoint: true,
+        tier: 'chapter_final',
+        badge: 'Finał rozdziału',
+        title: `Finał Rozdziału ${ch.number} — Test całościowy C1/C2`,
+        subtitle: `Cały rozdział (lekcje 1–${n}) · 20 zaawansowanych zadań`,
+        afterLessonIdx: n - 1,
+        chapterId: ch.id,
+        chapterNumber: ch.number,
+        chapterTitle: ch.title,
+        questionCount: 20,
+        hasTyping: true,
+        primaryRatio: 1,
+        freshLessonIds: ch.lessons.slice(q3End, n).map(l => l.id),
+        requiredLessonIds: ch.lessons.map(l => l.id),
+        primaryPool: allChWords,
+        secondaryPool: [],
+        distractorPool: allChWords
+      }
+    ];
+  }
+
+  function getGlobalCheckpoint() {
+    const chapters = window.APP_DATA?.chapters || [];
+    if (chapters.length < 2) return null;
+    const allWords = getAllWords();
+    const allLessonIds = [];
+    chapters.forEach(ch => ch.lessons.forEach(l => allLessonIds.push(l.id)));
+
+    return {
+      id: 'global-cp-final',
+      isCheckpoint: true,
+      isGlobal: true,
+      tier: 'global_final',
+      badge: 'Wielki Finał C1/C2',
+      title: 'Wielki Test Przekrojowy — Wszystkie rozdziały',
+      subtitle: `Rozdziały 1–${chapters.length} (${allWords.length} wyrażeń w puli) · 25 zadań mistrzowskich`,
+      chapterId: 'all',
+      chapterNumber: null,
+      chapterTitle: `Rozdziały 1–${chapters.length}`,
+      questionCount: 25,
+      hasTyping: true,
+      primaryRatio: 1,
+      requiredLessonIds: allLessonIds,
+      primaryPool: allWords,
+      secondaryPool: [],
+      distractorPool: allWords
+    };
+  }
+
+  function getCheckpointById(cpId) {
+    if (cpId === 'global-cp-final') return getGlobalCheckpoint();
+    for (const ch of (window.APP_DATA?.chapters || [])) {
+      const found = getChapterCheckpoints(ch.id).find(cp => cp.id === cpId);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  function getCheckpointRecord(cpId) {
+    const rec = (state.checkpointStats && state.checkpointStats[cpId]) || {};
+    return {
+      completed: state.completedLessons.includes(cpId),
+      attempts: rec.attempts || 0,
+      bestPct: typeof rec.bestPct === 'number' ? rec.bestPct : null,
+      lastPct: typeof rec.lastPct === 'number' ? rec.lastPct : null,
+      testedWords: rec.testedWords || {}
+    };
+  }
+
+  function pickCheckpointWords(cp) {
+    const cpRec = getCheckpointRecord(cp.id);
+    const testedMap = cpRec.testedWords || {};
+    const freshSet = new Set(cp.freshLessonIds || []);
+
+    function scoreWord(w) {
+      const rec = getWordRecord(w.id);
+      const timesInThisCp = testedMap[w.id] || 0;
+      const masteryScore = rec.level === 0 ? 0.5 : rec.level;
+      const freshBonus = (cpRec.attempts === 0 && freshSet.has(w.lessonId)) ? -2.2 : 0;
+      return (timesInThisCp * 10) + (masteryScore * 1.6) - ((rec.wrongCount || 0) * 1.4) + freshBonus + (Math.random() * 1.4);
+    }
+
+    const sortByPriority = pool => pool.slice().sort((a, b) => scoreWord(a) - scoreWord(b));
+    const totalTarget = Math.min(cp.questionCount, cp.primaryPool.length + cp.secondaryPool.length);
+
+    let chosen = [];
+    if (cp.secondaryPool.length === 0) {
+      chosen = sortByPriority(cp.primaryPool).slice(0, totalTarget);
+    } else {
+      const primaryQuota = Math.min(cp.primaryPool.length, Math.round(totalTarget * cp.primaryRatio));
+      const pPicked = sortByPriority(cp.primaryPool).slice(0, primaryQuota);
+      const sQuota = Math.min(cp.secondaryPool.length, totalTarget - pPicked.length);
+      const sPicked = sortByPriority(cp.secondaryPool).slice(0, sQuota);
+      chosen = pPicked.concat(sPicked);
+
+      if (chosen.length < totalTarget) {
+        const pickedIds = new Set(chosen.map(w => w.id));
+        const remainder = sortByPriority(cp.primaryPool.concat(cp.secondaryPool).filter(w => !pickedIds.has(w.id)));
+        chosen = chosen.concat(remainder.slice(0, totalTarget - chosen.length));
+      }
+    }
+    return chosen;
+  }
+
+  function completeCheckpoint(cpId, scorePct, testedWordIds) {
+    if (!state.completedLessons.includes(cpId)) {
+      state.completedLessons.push(cpId);
+    }
+    state.checkpointStats = state.checkpointStats || {};
+    const prev = state.checkpointStats[cpId] || { attempts: 0, bestPct: 0, lastPct: 0, testedWords: {} };
+    const testedWords = Object.assign({}, prev.testedWords || {});
+    (testedWordIds || []).forEach(wId => {
+      testedWords[wId] = (testedWords[wId] || 0) + 1;
+    });
+    state.checkpointStats[cpId] = {
+      attempts: (prev.attempts || 0) + 1,
+      bestPct: typeof prev.bestPct === 'number' ? Math.max(prev.bestPct, scorePct) : scorePct,
+      lastPct: scorePct,
+      testedWords
+    };
+    state.sessionsCompleted = (state.sessionsCompleted || 0) + 1;
+    touchActivity();
+    saveState();
   }
 
   function markLearned(wordId) {
@@ -199,16 +436,38 @@
 
   function getNextRecommendedLesson() {
     for (const ch of (window.APP_DATA?.chapters || [])) {
-      for (const lesson of ch.lessons) {
+      const checkpoints = getChapterCheckpoints(ch.id);
+      for (let idx = 0; idx < ch.lessons.length; idx++) {
+        const lesson = ch.lessons[idx];
         if (!state.completedLessons.includes(lesson.id)) {
-          return Object.assign({}, lesson, { chapterId: ch.id, chapterTitle: ch.title, chapterNumber: ch.number });
+          return Object.assign({}, lesson, {
+            lessonNumber: idx + 1,
+            chapterId: ch.id,
+            chapterTitle: ch.title,
+            chapterNumber: ch.number
+          });
+        }
+        const cpAfter = checkpoints.find(cp => cp.afterLessonIdx === idx);
+        if (cpAfter && !state.completedLessons.includes(cpAfter.id)) {
+          return cpAfter;
         }
       }
     }
-    // All completed — return first lesson of chapter 1 for refresher
+    const globalCp = getGlobalCheckpoint();
+    if (globalCp && !state.completedLessons.includes(globalCp.id)) {
+      return globalCp;
+    }
+    if (globalCp) {
+      return Object.assign({}, globalCp, { allCompletedRefresher: true });
+    }
     const firstCh = window.APP_DATA?.chapters?.[0];
     if (!firstCh) return null;
-    return Object.assign({}, firstCh.lessons[0], { chapterId: firstCh.id, chapterTitle: firstCh.title, chapterNumber: firstCh.number });
+    return Object.assign({}, firstCh.lessons[0], {
+      lessonNumber: 1,
+      chapterId: firstCh.id,
+      chapterTitle: firstCh.title,
+      chapterNumber: firstCh.number
+    });
   }
 
   function getChapterStats(chapterId) {
@@ -260,6 +519,7 @@
   function replaceState(newState, skipAutoSync) {
     state = Object.assign(defaultState(), newState, {
       words: newState.words || {},
+      checkpointStats: newState.checkpointStats || {},
       completedLessons: Array.isArray(newState.completedLessons) ? newState.completedLessons : []
     });
     saveState(skipAutoSync);
@@ -273,6 +533,12 @@
     getWordById,
     getStoryById,
     getLessonById,
+    getChapterCheckpoints,
+    getGlobalCheckpoint,
+    getCheckpointById,
+    getCheckpointRecord,
+    pickCheckpointWords,
+    completeCheckpoint,
     markLearned,
     recordReview,
     setWordLevel,

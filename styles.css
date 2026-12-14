@@ -1237,6 +1237,194 @@ h3 {
   margin-bottom: 14px;
 }
 
+/* ---------- Mixed Checkpoints & Advanced C1/C2 Exercises ---------- */
+.checkpoint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px 16px;
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--bg-elevated));
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+  border-radius: var(--radius-md);
+  margin: 4px 0;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.checkpoint-row.checkpoint-major {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 65%, var(--bg-elevated));
+}
+
+.checkpoint-row:hover {
+  border-color: var(--accent);
+}
+
+.checkpoint-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .checkpoint-icon {
+  color: #0e1714;
+}
+
+.checkpoint-icon.done {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.checkpoint-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.pill-checkpoint {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #fff;
+}
+
+[data-theme="dark"] .pill-checkpoint {
+  color: #0e1714;
+}
+
+.pill-tier {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.global-final-card {
+  margin-top: 12px;
+  padding: 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-soft) 70%, var(--bg-elevated)), var(--bg-elevated));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.options-list.options-grid-6 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cloze-sentence-box {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.6;
+  padding: 16px 18px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-md);
+  margin-bottom: 14px;
+  color: var(--text);
+}
+
+.cloze-gap {
+  display: inline-block;
+  min-width: 76px;
+  padding: 0 8px;
+  margin: 0 2px;
+  border-bottom: 2px solid var(--accent);
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 0.03em;
+}
+
+.meaning-cue {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  margin: 0 0 16px;
+  padding-left: 11px;
+  border-left: 2px solid var(--border-strong);
+}
+
+.cloze-split-inputs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+}
+
+.cloze-mid-text {
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--text-secondary);
+  padding: 0 4px;
+}
+
+.hint-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hint-pattern {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13.5px;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+}
+
+.nudge-banner {
+  margin-top: 12px;
+  padding: 10px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--warm-soft);
+  color: var(--warm);
+  font-size: 13.5px;
+}
+
+.score-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+
 /* Responsive */
 @media (max-width: 680px) {
   .topbar {
@@ -1264,5 +1452,13 @@ h3 {
   }
   .story-card {
     padding: 22px 18px;
+  }
+  .options-list.options-grid-6 {
+    grid-template-columns: 1fr;
+  }
+  .checkpoint-row,
+  .global-final-card {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
